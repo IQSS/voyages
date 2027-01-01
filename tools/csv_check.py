@@ -1,5 +1,11 @@
 from __future__ import print_function, unicode_literals
 
+import itertools
+import re
+
+import unicodecsv
+
+
 # This tool can be used to verify that CSV data was imported without any loss.
 # After running the importcsv command, head to the Contribute section and
 # export CSV files for the datasets (separately for TAST and I-Am). Then the
@@ -7,7 +13,8 @@ from __future__ import print_function, unicode_literals
 # inconsistency or data loss.
 
 def get_csv_data(fpath):
-    f = list(open(fpath, "rb"))
+    with open(fpath, "rb") as source:
+        f = list(source)
     f[0] = f[0].decode("utf-8").lower().replace("_", "").encode("utf-8")
     reader = unicodecsv.DictReader(f, encoding="utf-8", delimiter=",")
     rows = []
@@ -157,14 +164,14 @@ def get_fields_affected(delta):
 def print_delta(delta):
     if len(delta[0]) > 0:
         print("Check failed!")
-        for item in delta[0]:
-            voyage_id = item[0]["voyageid"]
-            if item[1]["voyageid"] != voyage_id:
-                print("- Voyage id mismatch "
-                      f"{voyage_id}/{item[0]['voyageid']}")
+        for imported, exported, diffs in delta[0]:
+            left = imported["voyageid"] if imported is not None else "<missing>"
+            right = exported["voyageid"] if exported is not None else "<missing>"
+            if left != right:
+                print(f"- Voyage id mismatch {left}/{right}")
             else:
-                print(f"- Voyage id: {voyage_id}")
-            print(str(item[2]))
+                print(f"- Voyage id: {left}")
+            print(str(diffs))
     if len(delta[1]) > 0:
         print("Warnings:")
         for voyage_id, w in list(delta[1].items()):
